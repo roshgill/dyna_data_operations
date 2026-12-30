@@ -1,5 +1,5 @@
 (() => {
-  const VERSION = "0.18.86";
+  const VERSION = "0.18.96";
   const STORAGE_KEY = "preferredCameras";
   const LAYOUT_KEY = "preferredMosaicLayout";
   const PREFERRED_ACTIVE_TILE = "cam_high";
@@ -1595,6 +1595,14 @@
     }
   }
 
+  // One id per episode opened, so auto-layout retries count as a single use.
+  let usageVisit = { episode: "", id: "" };
+  function usageVisitId() {
+    const episode = episodeLayoutKey().split("/").slice(0, 4).join("/");
+    if (usageVisit.episode !== episode) usageVisit = { episode, id: crypto.randomUUID() };
+    return usageVisit.id;
+  }
+
   function mosaicLooksReady() {
     const tiles = document.querySelectorAll('[data-testid="tile-display-name"]').length;
     const windows = document.querySelectorAll(".mosaic-window").length;
@@ -1751,7 +1759,7 @@
 
         autoLayoutInFlight = true;
         chrome.runtime
-          .sendMessage({ type: "TRY_AUTO_LAYOUT" })
+          .sendMessage({ type: "TRY_AUTO_LAYOUT", usageId: usageVisitId() })
           .then((result) => {
             // Blocked (wrong camera set) = done. Layout ok but cam_high miss = allow retry.
             if (result?.blocked) {
@@ -1788,6 +1796,7 @@
       if (location.href !== lastHref) {
         lastHref = location.href;
         autoLayoutDoneKey = "";
+        usageVisitId();
         seekZeroDone = false;
         chrome.runtime.sendMessage({ type: "CLEAR_EPISODE_DEFAULT" }).catch(() => {});
         scheduleEpisodeWatch();

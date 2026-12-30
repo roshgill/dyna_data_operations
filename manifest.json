@@ -1,12 +1,15 @@
 {
   "manifest_version": 3,
   "name": "Dyna Ops: Encord Automations",
-  "version": "0.18.86",
+  "version": "0.18.96",
   "description": "Encord camera layout restore, steps scroll, and incomplete Grade/Step annotation automations.",
   "permissions": ["storage", "activeTab", "scripting", "contextMenus"],
   "host_permissions": [
     "https://app.encord.com/*",
-    "https://app.us.encord.com/*"
+    "https://app.us.encord.com/*",
+    "http://localhost:3000/*",
+    "https://dyna-slack-thread-organizer.vercel.app/*",
+    "https://br-proud-sea-bom0le0e-usage.compute.c-11.us-east-2.aws.neon.tech/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -32,7 +35,7 @@
         "https://app.encord.com/*",
         "https://app.us.encord.com/*"
       ],
-      "js": ["content.js", "trajectory-sync.js", "auto-scroll-next-step.js", "skip-reason-chips.js"],
+      "js": ["content.js", "trajectory-sync.js", "auto-scroll-next-step.js", "skip-reason-chips.js", "outpost-search.js"],
       "run_at": "document_idle"
     }
   ],

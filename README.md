@@ -20,6 +20,8 @@ Built as an extension with its own UI, promoting separation of concerns.
 
 Encord layout preferences and flags are saved locally on chrome.storage.local, keeping system architecture simple and scoped to the local profile.
 
+`usage-log.js` — each time a saved layout is applied, sends one usage event (time, auto or manual, Encord project and episode IDs, camera names, extension version, and a random per-browser ID) to a write-only Neon Function. No names or emails are collected. Events queue locally while offline. Its write-only key lives in `usage-key.js`, which git ignores; include that file when sharing a build, or logging stays off.
+
 ### Camera layout
 
 Encord mosaic layout tree is captured in the page's MAIN world (camera position, width, height) to be restored on new episodes. Guard when saved episode's default camera set doesn't match current one.

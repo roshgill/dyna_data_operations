@@ -65,10 +65,18 @@ const LayoutOps = (() => {
         needInject = true;
       }
     }
+    if (!needInject) {
+      try {
+        const search = await chrome.tabs.sendMessage(tabId, { type: "OUTPOST_SEARCH_STATUS" });
+        if (!search?.ok) needInject = true;
+      } catch {
+        needInject = true;
+      }
+    }
     if (needInject) {
       await chrome.scripting.executeScript({
         target: { tabId },
-        files: ["content.js", "trajectory-sync.js", "auto-scroll-next-step.js", "skip-reason-chips.js"],
+        files: ["content.js", "trajectory-sync.js", "auto-scroll-next-step.js", "skip-reason-chips.js", "outpost-search.js"],
       });
     }
   }
@@ -154,7 +162,21 @@ const LayoutOps = (() => {
     }
   }
 
-  async function restore(tab) {
+  /** Hand a successful restore to the background worker's usage log. Never throws or waits. */
+  function recordUsage(tab, result, { trigger = "manual", usageId } = {}) {
+    try {
+      const react = result.reactRestore;
+      if (!react?.applied && !(result.dragRestore?.swapCount > 0)) return;
+      const cameras = react?.applied ? react.leaves || [] : (result.cameras || []).map((c) => c.id);
+      const event = { id: usageId, trigger, url: tab.url, cameras };
+      if (typeof UsageLog !== "undefined") UsageLog.record(event);
+      else chrome.runtime.sendMessage({ type: "RECORD_LAYOUT_USAGE", event }).catch(() => {});
+    } catch {
+      /* usage logging must not affect the restore */
+    }
+  }
+
+  async function restore(tab, usage) {
     const active = await requireEncordTab(tab);
     // Lock episode default BEFORE restore changes the mosaic.
     const episodeDefault = await lockEpisodeDefault(active);
@@ -206,6 +228,7 @@ const LayoutOps = (() => {
       pageWorldApplyResult,
     });
     if (!result?.ok) throw new Error(result?.error || "Restore failed.");
+    recordUsage(active, result, usage);
 
     const message = "Cameras adjusted";
     await toast(active.id, message, "ok");
@@ -535,7 +558,7 @@ const LayoutOps = (() => {
   }
 
   /** Restore saved layout if auto-layout is on (used after episode render). */
-  async function tryAutoLayout(tab) {
+  async function tryAutoLayout(tab, usageId) {
     const enabled = await getAutoLayoutEnabled();
     if (!enabled) return { ok: true, skipped: true, reason: "disabled" };
 
@@ -543,7 +566,7 @@ const LayoutOps = (() => {
     const layout = stored.preferredMosaicLayout;
     if (!layout?.tree) return { ok: true, skipped: true, reason: "no-layout" };
 
-    return restore(tab);
+    return restore(tab, { trigger: "auto", usageId });
   }
 
   return {

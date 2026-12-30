@@ -2,7 +2,7 @@
 // 1) New blank (unannotated) Step placed on timeline → scroll list to next Step (maxDefined+1)
 // 2) A Step is selected (Step Outcome open) → center that Step + Outcome block
 (() => {
-  const VERSION = "0.18.86-scroll";
+  const VERSION = "0.18.96-scroll";
   const STORAGE_NEXT = "autoScrollNextStepEnabled";
   const STORAGE_CENTER = "autoScrollCenterStepEnabled";
   const STORAGE_LEGACY = "autoScrollEnabled";
